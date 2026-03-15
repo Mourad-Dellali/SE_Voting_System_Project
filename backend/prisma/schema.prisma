@@ -1,0 +1,87 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Admin {
+  id                 Int      @id @default(autoincrement())
+  email              String   @unique
+  password           String
+  name               String?
+  isVerified         Boolean  @default(false)
+  verificationCode   String?
+  codeExpiresAt      DateTime?
+  createdAt          DateTime @default(now())
+  
+  polls              Poll[]
+}
+
+model Poll {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  endDate     DateTime
+  isPublic    Boolean  @default(true)
+  uniqueUrl   String   @unique
+  createdAt   DateTime @default(now())
+  
+  adminId     Int
+  admin       Admin    @relation(fields: [adminId], references: [id])
+  
+  options     Option[]
+  votes       Vote[]
+  allowedEmails AllowedEmail[]
+}
+
+model Option {
+  id          Int      @id @default(autoincrement())
+  text        String
+  
+  pollId      Int
+  poll        Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  
+  votes       Vote[]
+}
+
+model Vote {
+  id          Int      @id @default(autoincrement())
+  voterEmail  String?
+  voterIP     String?
+  wantsResult Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  
+  pollId      Int
+  poll        Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  
+  optionId    Int
+  option      Option   @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  
+  @@unique([pollId, voterEmail])
+  @@index([pollId, voterIP])
+}
+
+model AllowedEmail {
+  id       Int    @id @default(autoincrement())
+  email    String
+  domain   String?
+  
+  pollId   Int
+  poll     Poll   @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  
+  @@unique([pollId, email])
+}
+
+model OTP {
+  id        Int      @id @default(autoincrement())
+  email     String
+  code      String
+  pollId    Int
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  
+  @@unique([email, pollId])
+}
